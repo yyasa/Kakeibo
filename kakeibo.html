@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>家計簿</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="家計簿">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230a0a0a'/%3E%3Ctext x='60' y='78' font-size='56' text-anchor='middle'%3E💴%3C/text%3E%3C/svg%3E">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Neue+Haas+Grotesk+Display+Pro:wght@400;500;700&display=swap');
+
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f5f0;
+    --gray-100: #e8e8e3;
+    --gray-300: #b0b0a8;
+    --gray-500: #6e6e68;
+    --red: #e63329;
+    --blue: #1a56db;
+    --green: #16a34a;
+    --yellow: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Mono', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background: var(--white);
+    color: var(--black);
+    max-width: 390px;
+    margin: 0 auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    padding: 52px 20px 16px;
+    background: var(--black);
+    color: var(--white);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2px;
+  }
+
+  .app-title {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gray-300);
+    font-weight: 400;
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .month-display {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--gray-300);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+
+  .nav-btn:active { color: var(--white); }
+
+  .header-summary {
+    display: flex;
+    gap: 24px;
+    padding-top: 12px;
+    border-top: 1px solid #1e1e1e;
+    margin-top: 12px;
+  }
+
+  .summary-item { flex: 1; }
+
+  .summary-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+    margin-bottom: 2px;
+  }
+
+  .summary-amount {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .summary-amount.expense { color: var(--red); }
+  .summary-amount.income { color: #5a9e6f; }
+  .summary-amount.balance { color: var(--white); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: var(--black);
+    border-top: 1px solid #1e1e1e;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-align: center;
+    cursor: pointer;
+    color: var(--gray-500);
+    background: none;
+    border: none;
+    font-family: inherit;
+  }
+
+  .tab.active {
+    color: var(--white);
+    border-bottom: 2px solid var(--red);
+  }
+
+  /* CALENDAR VIEW */
+  .calendar-section { padding: 16px 20px; }
+
+  .weekday-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 4px;
+  }
+
+  .weekday {
+    text-align: center;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+    padding: 4px 0;
+  }
+
+  .weekday:first-child { color: var(--red); }
+  .weekday:last-child { color: var(--blue); }
+
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 6px;
+    cursor: pointer;
+    border-radius: 4px;
+    position: relative;
+  }
+
+  .cal-day:active { background: var(--gray-100); }
+
+  .cal-day.other-month .day-num { color: var(--gray-300); }
+
+  .cal-day.today .day-num {
+    background: var(--black);
+    color: var(--white);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cal-day.selected {
+    background: var(--black);
+  }
+
+  .cal-day.selected .day-num { color: var(--white); }
+  .cal-day.selected .day-amount { color: var(--gray-300); }
+
+  .day-num {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .day-amount {
+    font-size: 8px;
+    color: var(--red);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 96%;
+    text-align: center;
+    line-height: 1.2;
+    margin-top: 1px;
+  }
+
+  .sunday .day-num { color: var(--red); }
+  .saturday .day-num { color: var(--blue); }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--gray-100);
+    margin: 0 20px;
+  }
+
+  /* SELECTED DAY DETAIL */
+  .day-detail {
+    padding: 16px 20px;
+  }
+
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+
+  .detail-date {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+  }
+
+  .detail-total {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--red);
+  }
+
+  .transaction-list { display: flex; flex-direction: column; gap: 1px; }
+
+  .transaction-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-100);
+    gap: 12px;
+  }
+
+  .tx-category-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .tx-info { flex: 1; min-width: 0; }
+
+  .tx-name {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tx-meta {
+    font-size: 10px;
+    color: var(--gray-500);
+    margin-top: 1px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .tx-amount {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+  }
+
+  .tx-amount.expense { color: var(--red); }
+  .tx-amount.income { color: var(--green); }
+
+  .tx-delete {
+    background: none;
+    border: none;
+    color: var(--gray-300);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+
+  .no-transactions {
+    text-align: center;
+    padding: 24px 0;
+    color: var(--gray-300);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ADD BUTTON */
+  .add-btn {
+    position: fixed;
+    bottom: 32px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--black);
+    color: var(--white);
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    z-index: 200;
+  }
+
+  .add-btn:active { background: var(--gray-500); }
+
+  /* CSV IMPORT */
+  .csv-section {
+    padding: 16px 20px;
+    display: none;
+  }
+
+  .csv-section.active { display: block; }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+    margin-bottom: 12px;
+  }
+
+  .csv-dropzone {
+    border: 1.5px dashed var(--gray-300);
+    border-radius: 4px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    position: relative;
+  }
+
+  .csv-dropzone:hover { border-color: var(--black); }
+
+  .csv-dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drop-icon { font-size: 28px; margin-bottom: 8px; }
+
+  .drop-label {
+    font-size: 12px;
+    color: var(--gray-500);
+    line-height: 1.6;
+  }
+
+  .drop-label strong {
+    color: var(--black);
+    display: block;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  .csv-log {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--green);
+    min-height: 16px;
+  }
+
+  .csv-log.error { color: var(--red); }
+
+  /* CHART VIEW */
+  .chart-section {
+    padding: 16px 20px;
+    display: none;
+  }
+
+  .chart-section.active { display: block; }
+
+  .chart-bar-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .bar-row { display: flex; flex-direction: column; gap: 4px; }
+
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+
+  .bar-name { color: var(--black); font-weight: 500; }
+  .bar-val { color: var(--gray-500); }
+
+  .bar-track {
+    height: 6px;
+    background: var(--gray-100);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 0;
+    transition: width 0.4s ease;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,10,0.6);
+    z-index: 300;
+    align-items: flex-end;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--white);
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto;
+    border-radius: 16px 16px 0 0;
+    padding: 24px 20px 40px;
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--gray-300);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+    margin-bottom: 20px;
+  }
+
+  .form-group { margin-bottom: 16px; }
+
+  .form-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--gray-100);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 15px;
+    background: var(--white);
+    color: var(--black);
+    outline: none;
+  }
+
+  .form-input:focus { border-color: var(--black); }
+
+  .type-toggle {
+    display: flex;
+    gap: 8px;
+  }
+
+  .type-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1.5px solid var(--gray-100);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: var(--white);
+    color: var(--gray-500);
+  }
+
+  .type-btn.active.expense {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--white);
+  }
+
+  .type-btn.active.income {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--white);
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .cat-btn {
+    padding: 8px 4px;
+    border: 1.5px solid var(--gray-100);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    background: var(--white);
+    color: var(--gray-500);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .cat-btn .cat-icon { font-size: 16px; }
+  .cat-btn.active { border-color: var(--black); color: var(--black); background: var(--gray-100); }
+
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--black);
+    color: var(--white);
+    border: none;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .submit-btn:active { background: var(--gray-500); }
+
+  /* CALENDAR VIEW MAIN */
+  #view-calendar { display: block; }
+  #view-csv { display: none; }
+  #view-chart { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <span class="app-title">Kakeibo</span>
+  </div>
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+    <div class="month-display" id="monthDisplay"></div>
+    <button class="nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="header-summary">
+    <div class="summary-item">
+      <div class="summary-label">支出</div>
+      <div class="summary-amount expense" id="totalExpense">¥0</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">収入</div>
+      <div class="summary-amount income" id="totalIncome">¥0</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">残高</div>
+      <div class="summary-amount balance" id="totalBalance">¥0</div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('calendar', this)">カレンダー</button>
+  <button class="tab" onclick="switchTab('chart', this)">分析</button>
+  <button class="tab" onclick="switchTab('csv', this)">CSV取込</button>
+</div>
+
+<!-- CALENDAR VIEW -->
+<div id="view-calendar">
+  <div class="calendar-section">
+    <div class="weekday-header">
+      <div class="weekday">日</div><div class="weekday">月</div><div class="weekday">火</div>
+      <div class="weekday">水</div><div class="weekday">木</div><div class="weekday">金</div>
+      <div class="weekday">土</div>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </div>
+  <div class="divider"></div>
+  <div class="day-detail" id="dayDetail"></div>
+</div>
+
+<!-- CHART VIEW -->
+<div id="view-chart" style="display:none">
+  <div class="chart-section active">
+    <div class="section-label">カテゴリ別支出</div>
+    <div class="chart-bar-list" id="chartBars"></div>
+  </div>
+</div>
+
+<!-- CSV VIEW -->
+<div id="view-csv" style="display:none">
+  <div class="csv-section active">
+    <div class="section-label">PayPay CSV 取込</div>
+    <div class="csv-dropzone">
+      <input type="file" accept=".csv" id="csvInput" onchange="handleCSV(event)">
+      <div class="drop-icon">📂</div>
+      <div class="drop-label">
+        <strong>CSVファイルを選択</strong>
+        PayPay アプリ → 残高履歴 → CSV出力<br>したファイルを読み込みます
+      </div>
+    </div>
+    <div class="csv-log" id="csvLog"></div>
+    <div style="margin-top:20px">
+      <div class="section-label">PayPay CSV形式について</div>
+      <div style="font-size:11px; color:var(--gray-500); line-height:1.8;">
+        対応列：日付 / 支払先 / 金額<br>
+        文字コード：UTF-8 または Shift-JIS<br>
+        カテゴリは「PayPay」として自動登録
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD BUTTON -->
+<button class="add-btn" onclick="openModal()">＋</button>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">記録を追加</div>
+
+    <div class="form-group">
+      <div class="type-toggle">
+        <button class="type-btn active expense" onclick="setType('expense', this)">支出</button>
+        <button class="type-btn income" onclick="setType('income', this)">収入</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">金額</label>
+      <input class="form-input" type="number" id="inputAmount" placeholder="0" inputmode="numeric">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">メモ</label>
+      <input class="form-input" type="text" id="inputMemo" placeholder="例：コンビニ">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">カテゴリ</label>
+      <div class="category-grid" id="categoryGrid"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">日付</label>
+      <input class="form-input" type="date" id="inputDate">
+    </div>
+
+    <button class="submit-btn" onclick="addTransaction()">追加する</button>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = [
+  { id: 'food', label: '食費', icon: '🍱', color: '#e63329' },
+  { id: 'transport', label: '交通', icon: '🚃', color: '#1a56db' },
+  { id: 'shopping', label: '買物', icon: '🛍️', color: '#7c3aed' },
+  { id: 'util', label: '光熱費', icon: '💡', color: '#f59e0b' },
+  { id: 'medical', label: '医療', icon: '🏥', color: '#ef4444' },
+  { id: 'leisure', label: '娯楽', icon: '🎮', color: '#10b981' },
+  { id: 'paypay', label: 'PayPay', icon: '💳', color: '#e63329' },
+  { id: 'other', label: 'その他', icon: '📦', color: '#6e6e68' },
+];
+
+let currentDate = new Date();
+let selectedDate = new Date();
+let transactions = JSON.parse(localStorage.getItem('kakeibo_tx') || '[]');
+let currentType = 'expense';
+let currentCategory = 'food';
+
+function fmt(n) {
+  return '¥' + Math.abs(n).toLocaleString();
+}
+
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function save() {
+  localStorage.setItem('kakeibo_tx', JSON.stringify(transactions));
+}
+
+function getMonthTx() {
+  const y = currentDate.getFullYear(), m = currentDate.getMonth();
+  return transactions.filter(t => {
+    const d = new Date(t.date);
+    return d.getFullYear() === y && d.getMonth() === m;
+  });
+}
+
+function updateHeader() {
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('monthDisplay').textContent =
+    currentDate.getFullYear() + '年 ' + months[currentDate.getMonth()];
+
+  const mtx = getMonthTx();
+  const exp = mtx.filter(t => t.type === 'expense').reduce((s,t) => s + t.amount, 0);
+  const inc = mtx.filter(t => t.type === 'income').reduce((s,t) => s + t.amount, 0);
+
+  document.getElementById('totalExpense').textContent = fmt(exp);
+  document.getElementById('totalIncome').textContent = fmt(inc);
+  const bal = inc - exp;
+  const balEl = document.getElementById('totalBalance');
+  balEl.textContent = (bal >= 0 ? '+' : '−') + fmt(bal);
+  balEl.style.color = bal >= 0 ? '#5a9e6f' : '#e63329';
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+  const y = currentDate.getFullYear(), m = currentDate.getMonth();
+  const first = new Date(y, m, 1).getDay();
+  const last = new Date(y, m+1, 0).getDate();
+  const today = new Date();
+  const todayKey = dateKey(today);
+  const selKey = dateKey(selectedDate);
+
+  // prev month padding
+  const prevLast = new Date(y, m, 0).getDate();
+  for (let i = first - 1; i >= 0; i--) {
+    const d = new Date(y, m-1, prevLast - i);
+    grid.appendChild(makeCell(d, true));
+  }
+  // current month
+  for (let d = 1; d <= last; d++) {
+    const date = new Date(y, m, d);
+    grid.appendChild(makeCell(date, false));
+  }
+  // next month
+  const total = grid.children.length;
+  const remaining = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let d = 1; d <= remaining; d++) {
+    grid.appendChild(makeCell(new Date(y, m+1, d), true));
+  }
+
+  renderDayDetail();
+  updateHeader();
+}
+
+function makeCell(date, otherMonth) {
+  const key = dateKey(date);
+  const today = new Date();
+  const todayKey = dateKey(today);
+  const selKey = dateKey(selectedDate);
+  const dow = date.getDay();
+
+  const cell = document.createElement('div');
+  cell.className = 'cal-day' +
+    (otherMonth ? ' other-month' : '') +
+    (key === todayKey ? ' today' : '') +
+    (key === selKey ? ' selected' : '') +
+    (dow === 0 ? ' sunday' : '') +
+    (dow === 6 ? ' saturday' : '');
+
+  const dayTx = transactions.filter(t => t.date === key);
+  const dayExp = dayTx.filter(t => t.type === 'expense').reduce((s,t) => s+t.amount, 0);
+
+  const numEl = document.createElement('div');
+  numEl.className = 'day-num';
+
+  if (key === todayKey && key !== selKey) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'background:var(--black);color:var(--white);width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;';
+    wrap.textContent = date.getDate();
+    numEl.appendChild(wrap);
+  } else {
+    numEl.textContent = date.getDate();
+  }
+
+  cell.appendChild(numEl);
+
+  if (dayExp > 0) {
+    const amt = document.createElement('div');
+    amt.className = 'day-amount';
+    amt.textContent = fmt(dayExp);
+    cell.appendChild(amt);
+  }
+
+  cell.onclick = () => {
+    selectedDate = new Date(date);
+    renderCalendar();
+  };
+
+  return cell;
+}
+
+function renderDayDetail() {
+  const key = dateKey(selectedDate);
+  const dayTx = transactions.filter(t => t.date === key).sort((a,b) => b.id - a.id);
+  const dayExp = dayTx.filter(t => t.type === 'expense').reduce((s,t) => s+t.amount, 0);
+
+  const detail = document.getElementById('dayDetail');
+  const month = selectedDate.getMonth()+1;
+  const day = selectedDate.getDate();
+  const weeks = ['日','月','火','水','木','金','土'];
+  const dow = weeks[selectedDate.getDay()];
+
+  let html = `<div class="detail-header">
+    <div class="detail-date">${month}月${day}日（${dow}）</div>
+    ${dayExp > 0 ? `<div class="detail-total">${fmt(dayExp)}</div>` : ''}
+  </div>`;
+
+  if (dayTx.length === 0) {
+    html += `<div class="no-transactions">記録なし</div>`;
+  } else {
+    html += `<div class="transaction-list">`;
+    dayTx.forEach(t => {
+      const cat = CATEGORIES.find(c => c.id === t.category) || CATEGORIES[7];
+      html += `<div class="transaction-item">
+        <div class="tx-category-dot" style="background:${cat.color}"></div>
+        <div class="tx-info">
+          <div class="tx-name">${t.memo || cat.label}</div>
+          <div class="tx-meta"><span>${cat.icon} ${cat.label}</span></div>
+        </div>
+        <div class="tx-amount ${t.type}">${t.type === 'expense' ? '−' : '+'}${fmt(t.amount)}</div>
+        <button class="tx-delete" onclick="deleteTransaction(${t.id})">×</button>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  detail.innerHTML = html;
+}
+
+function deleteTransaction(id) {
+  if (!confirm('削除しますか？')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  save();
+  renderCalendar();
+  renderChart();
+}
+
+function changeMonth(dir) {
+  currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + dir, 1);
+  renderCalendar();
+}
+
+// MODAL
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  const today = dateKey(selectedDate);
+  document.getElementById('inputDate').value = today;
+  document.getElementById('inputAmount').value = '';
+  document.getElementById('inputMemo').value = '';
+  renderCategoryGrid();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+function setType(type, btn) {
+  currentType = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function renderCategoryGrid() {
+  const grid = document.getElementById('categoryGrid');
+  grid.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat.id === currentCategory ? ' active' : '');
+    btn.innerHTML = `<span class="cat-icon">${cat.icon}</span>${cat.label}`;
+    btn.onclick = () => {
+      currentCategory = cat.id;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function addTransaction() {
+  const amount = parseInt(document.getElementById('inputAmount').value);
+  const memo = document.getElementById('inputMemo').value.trim();
+  const date = document.getElementById('inputDate').value;
+
+  if (!amount || amount <= 0) {
+    document.getElementById('inputAmount').focus();
+    return;
+  }
+
+  transactions.push({
+    id: Date.now(),
+    type: currentType,
+    amount,
+    memo,
+    category: currentCategory,
+    date,
+  });
+
+  save();
+  closeModal();
+  renderCalendar();
+  renderChart();
+}
+
+// CSV IMPORT
+function handleCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const log = document.getElementById('csvLog');
+  log.className = 'csv-log';
+  log.textContent = '読み込み中...';
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      let text = ev.target.result;
+      // Shift-JIS対応
+      if (text.includes('�')) {
+        const decoder = new TextDecoder('shift-jis');
+        const arr = new Uint8Array(ev.target.result);
+        text = decoder.decode(arr);
+      }
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      let count = 0;
+      const existing = new Set(transactions.map(t => t.date + '_' + t.amount + '_' + t.memo));
+
+      lines.forEach((line, i) => {
+        if (i === 0) return; // header
+        const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols.length < 3) return;
+
+        // PayPay形式: 日付, 店舗名, 金額 (マイナスが支出)
+        let dateStr = cols[0];
+        const name = cols[1] || 'PayPay支払';
+        let amountRaw = cols[2] || cols[3] || '0';
+        amountRaw = amountRaw.replace(/[¥,\s]/g, '');
+        const amount = Math.abs(parseInt(amountRaw));
+        if (!amount || isNaN(amount)) return;
+
+        // 日付パース
+        const dateParts = dateStr.match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+        if (!dateParts) return;
+        const date = `${dateParts[1]}-${String(dateParts[2]).padStart(2,'0')}-${String(dateParts[3]).padStart(2,'0')}`;
+
+        const key = date + '_' + amount + '_' + name;
+        if (existing.has(key)) return;
+        existing.add(key);
+
+        const type = parseInt(amountRaw) < 0 ? 'expense' : 'income';
+        transactions.push({ id: Date.now() + i, type, amount, memo: name, category: 'paypay', date });
+        count++;
+      });
+
+      save();
+      renderCalendar();
+      renderChart();
+      log.className = 'csv-log';
+      log.textContent = `✓ ${count}件 取り込み完了`;
+    } catch(err) {
+      log.className = 'csv-log error';
+      log.textContent = '読み込みエラー：' + err.message;
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+  e.target.value = '';
+}
+
+// CHART
+function renderChart() {
+  const mtx = getMonthTx().filter(t => t.type === 'expense');
+  const totals = {};
+  mtx.forEach(t => { totals[t.category] = (totals[t.category] || 0) + t.amount; });
+  const sorted = Object.entries(totals).sort((a,b) => b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+
+  const bars = document.getElementById('chartBars');
+  if (!bars) return;
+  bars.innerHTML = '';
+
+  if (sorted.length === 0) {
+    bars.innerHTML = '<div class="no-transactions">データなし</div>';
+    return;
+  }
+
+  sorted.forEach(([catId, total]) => {
+    const cat = CATEGORIES.find(c => c.id === catId) || CATEGORIES[7];
+    const pct = (total / max * 100).toFixed(1);
+    bars.innerHTML += `
+      <div class="bar-row">
+        <div class="bar-label">
+          <span class="bar-name">${cat.icon} ${cat.label}</span>
+          <span class="bar-val">${fmt(total)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%;background:${cat.color}"></div>
+        </div>
+      </div>`;
+  });
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('view-calendar').style.display = name === 'calendar' ? 'block' : 'none';
+  document.getElementById('view-chart').style.display = name === 'chart' ? 'block' : 'none';
+  document.getElementById('view-csv').style.display = name === 'csv' ? 'block' : 'none';
+  if (name === 'chart') renderChart();
+}
+
+// INIT
+renderCategoryGrid();
+renderCalendar();
+</script>
+</body>
+</html>
