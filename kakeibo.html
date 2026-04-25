@@ -1036,13 +1036,15 @@ function handleCSV(e) {
   const reader = new FileReader();
   reader.onload = (ev) => {
     try {
-      let text = ev.target.result;
+      const buffer = ev.target.result;
+
+      // まずUTF-8で試す
+      let text = new TextDecoder('utf-8').decode(new Uint8Array(buffer));
       let count = tryParse(text);
 
-      // UTF-8でうまくいかなければShift-JISで再試行
-      if (count === -1 || (count === 0 && text.length > 10)) {
-        const decoder = new TextDecoder('shift-jis');
-        text = decoder.decode(new Uint8Array(ev.target.result));
+      // UTF-8でヘッダーが見つからないかゼロ件ならShift-JISで再試行
+      if (count === -1 || count === 0) {
+        text = new TextDecoder('shift-jis').decode(new Uint8Array(buffer));
         count = tryParse(text);
       }
 
