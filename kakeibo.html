@@ -65,7 +65,7 @@ body {
 .nav-btn:active { color:var(--white); }
 .month-info {
   flex:1; display:flex;
-  align-items:center; gap:10px;
+  align-items:center; gap:8px;
   height:100%;
 }
 .month-label {
@@ -77,6 +77,12 @@ body {
   font-size:20px; font-weight:700;
   color:var(--red-pastel); letter-spacing:-0.02em;
   line-height:1;
+}
+.month-avg {
+  font-size:13px; font-weight:500;
+  color:var(--gray-500); letter-spacing:-0.01em;
+  line-height:1;
+  white-space:nowrap;
 }
 .tabs { display:flex; border-top:1px solid #3a3a3a; padding:6px 12px; gap:8px; }
 .tab {
@@ -162,13 +168,14 @@ body {
 
 /* 支出金額 */
 .day-amount {
-  font-size:17px; font-weight:700;
+  font-size:14px; font-weight:700;
   color:#0a0a0a; text-align:center;
   line-height:1; width:100%;
   white-space:nowrap; overflow:hidden;
-  padding:0 1px;
-  margin-top:3px;
+  padding:0 2px;
+  margin-top:10px;
   transform-origin:center top;
+  display:block;
 }
 
 /* SLIDE-UP DETAIL */
@@ -281,6 +288,7 @@ body {
     <div class="month-info">
       <span class="month-label" id="monthLabel"></span>
       <span class="month-expense" id="monthExpense"></span>
+      <span class="month-avg" id="monthAvg"></span>
     </div>
     <button class="nav-btn" onclick="changeMonth(1)">›</button>
   </div>
@@ -325,6 +333,12 @@ body {
       対応列：取引日 / 出金金額 / 取引先<br>
       チャージ・入金は取り込みません<br>
       UTF-8 / Shift-JIS 自動判定
+    </div>
+    <div style="margin-top:28px; border-top:1px solid var(--gray-100); padding-top:20px;">
+      <div class="section-label">データ管理</div>
+      <button onclick="resetAllData()" style="width:100%;padding:12px;background:none;border:1.5px solid var(--gray-300);border-radius:4px;font-family:inherit;font-size:11px;font-weight:500;letter-spacing:0.1em;color:var(--gray-500);cursor:pointer;">
+        全データを削除する
+      </button>
     </div>
   </div>
 </div>
@@ -401,8 +415,18 @@ function getMonthTx(){
 function updateHeader(){
   const y=currentDate.getFullYear(),m=currentDate.getMonth();
   document.getElementById('monthLabel').textContent=`${y}年${m+1}月`;
-  const exp=getMonthTx().filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const mtx=getMonthTx().filter(t=>t.type==='expense');
+  const exp=mtx.reduce((s,t)=>s+t.amount,0);
   document.getElementById('monthExpense').textContent=exp>0?fmtAmt(exp):'';
+
+  // 支出があった日数で平均を計算
+  if(exp>0){
+    const days=new Set(mtx.map(t=>t.date)).size;
+    const avg=Math.round(exp/days);
+    document.getElementById('monthAvg').textContent=`avg ${fmtAmt(avg)}`;
+  } else {
+    document.getElementById('monthAvg').textContent='';
+  }
 }
 
 function renderCalendar(){
@@ -441,9 +465,9 @@ function makeCell(date,otherMonth,todayKey,selKey){
     const str=fmtAmt(dayExp);
     amtEl.textContent=str;
     const digits=str.replace(/,/g,'').length;
-    if(digits>=6)      amtEl.style.transform='scaleX(0.72)';
-    else if(digits>=5) amtEl.style.transform='scaleX(0.82)';
-    else if(digits>=4) amtEl.style.transform='scaleX(0.90)';
+    if(digits>=6)      amtEl.style.transform='scaleX(0.58)';
+    else if(digits>=5) amtEl.style.transform='scaleX(0.70)';
+    else if(digits>=4) amtEl.style.transform='scaleX(0.82)';
     cell.appendChild(amtEl);
   }
 
@@ -534,6 +558,16 @@ function addTransaction(){
   if(!amount||amount<=0){document.getElementById('inputAmount').focus();return;}
   transactions.push({id:Date.now(),type:currentType,amount,memo,category:currentCategory,date});
   save(); closeModal(); renderCalendar(); renderChart();
+}
+
+function resetAllData(){
+  if(!confirm('全データを削除しますか？\nこの操作は元に戻せません。')) return;
+  transactions=[];
+  save();
+  renderCalendar();
+  renderChart();
+  document.getElementById('csvLog').className='csv-log';
+  document.getElementById('csvLog').textContent='✓ 全データを削除しました';
 }
 
 function parseCSVLine(line){
