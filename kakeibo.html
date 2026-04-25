@@ -982,12 +982,13 @@ function handleCSV(e) {
 
     // ヘッダー行で列インデックスを特定
     const headers = parseCSVLine(lines[0]).map(h => h.replace(/\s/g,''));
-    const idxDate     = headers.findIndex(h => h.includes('取引日') || h.includes('日付'));
-    const idxOut      = headers.findIndex(h => h.includes('出金') || h.includes('支払'));
-    const idxIn       = headers.findIndex(h => h.includes('入金'));
-    const idxName     = headers.findIndex(h => h.includes('取引先') || h.includes('店舗') || h.includes('取引内容'));
+    const idxDate = headers.findIndex(h => h.includes('取引日'));
+    const idxOut  = headers.findIndex(h => h.includes('出金金額'));
+    const idxIn   = headers.findIndex(h => h.includes('入金金額'));
+    const idxName = headers.findIndex(h => h.includes('取引先'));
+    const idxType = headers.findIndex(h => h.includes('取引内容'));
 
-    if (idxDate === -1) return -1; // 形式不明
+    if (idxDate === -1) return -1;
 
     let count = 0;
     const existing = new Set(transactions.map(t => t.date + '_' + t.amount + '_' + t.memo));
@@ -997,21 +998,23 @@ function handleCSV(e) {
       const cols = parseCSVLine(line);
       if (cols.length < 2) return;
 
-      // 日付
-      const dateStr = cols[idxDate] || '';
-      const dateParts = dateStr.match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+      // 日付（時刻部分を除去）
+      const dateStr = (cols[idxDate] || '').split(' ')[0];
+      const dateParts = dateStr.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
       if (!dateParts) return;
       const date = `${dateParts[1]}-${String(dateParts[2]).padStart(2,'0')}-${String(dateParts[3]).padStart(2,'0')}`;
 
-      // 金額
-      const outRaw = idxOut >= 0 ? (cols[idxOut] || '').replace(/[¥,\s]/g, '') : '';
-      const inRaw  = idxIn  >= 0 ? (cols[idxIn]  || '').replace(/[¥,\s]/g, '') : '';
+      // 金額（"-"は0扱い）
+      const outRaw = (cols[idxOut] || '').replace(/[¥,\s\-－]/g, '');
+      const inRaw  = (cols[idxIn]  || '').replace(/[¥,\s\-－]/g, '');
       const outAmt = parseInt(outRaw) || 0;
       const inAmt  = parseInt(inRaw)  || 0;
       if (outAmt === 0 && inAmt === 0) return;
 
-      // 取引先
-      const name = (idxName >= 0 ? cols[idxName] : '') || 'PayPay支払';
+      // 取引先（なければ取引内容）
+      const name = (idxName >= 0 ? cols[idxName] : '') ||
+                   (idxType >= 0 ? cols[idxType] : '') ||
+                   'PayPay支払';
 
       if (outAmt > 0) {
         const key = date + '_' + outAmt + '_' + name;
