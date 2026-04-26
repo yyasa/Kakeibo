@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230a0a0a'/%3E%3Ctext x='60' y='78' font-size='56' text-anchor='middle'%3E💴%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
 :root {
   --black: #0a0a0a;
@@ -30,7 +30,7 @@
 html,body { height:100%; overflow:hidden; }
 body {
   font-family:'Noto Sans JP',sans-serif;
-  background:var(--white);
+  background:var(--header-bg);
   color:var(--black);
   max-width:430px;
   margin:0 auto;
@@ -74,13 +74,15 @@ body {
   line-height:1;
 }
 .month-expense {
-  font-size:20px; font-weight:700;
-  color:var(--red-pastel); letter-spacing:-0.02em;
+  font-family:'Barlow Condensed', sans-serif;
+  font-size:24px; font-weight:600;
+  color:var(--red-pastel); letter-spacing:0.01em;
   line-height:1;
 }
 .month-avg {
-  font-size:13px; font-weight:500;
-  color:var(--gray-500); letter-spacing:-0.01em;
+  font-family:'Barlow Condensed', sans-serif;
+  font-size:18px; font-weight:600;
+  color:var(--gray-500); letter-spacing:0.01em;
   line-height:1;
   white-space:nowrap;
 }
@@ -144,31 +146,32 @@ body {
 }
 .cal-day:active { opacity:0.5; }
 
-/* 日付数字 — 丸なし・シンプル */
+/* 日付数字 — 丸なし・シンプル・少し小さく薄く */
 .day-num {
-  width:28px; height:28px;
+  width:24px; height:24px;
   display:flex; align-items:center; justify-content:center;
-  font-size:15px; font-weight:400;
-  color:var(--black);
+  font-size:13px; font-weight:400;
+  color:var(--gray-500);
   flex-shrink:0;
   background:transparent;
 }
-/* 他月：薄いグレー */
+/* 他月：さらに薄いグレー */
 .cal-day.other-month .day-num { color:var(--gray-300); }
 /* 日曜：パステル赤 */
-.cal-day.sunday    .day-num   { color:var(--red-pastel); font-weight:500; }
+.cal-day.sunday    .day-num   { color:var(--red-pastel); }
 /* 土曜：パステル青 */
-.cal-day.saturday  .day-num   { color:var(--blue-pastel); font-weight:500; }
+.cal-day.saturday  .day-num   { color:var(--blue-pastel); }
 /* 選択：薄い丸背景 */
-.cal-day.selected            .day-num { background:var(--gray-100); border-radius:50%; }
-.cal-day.selected.sunday     .day-num { background:#fde8e7; }
-.cal-day.selected.saturday   .day-num { background:#dde6f8; }
+.cal-day.selected            .day-num { background:var(--gray-100); border-radius:50%; color:var(--black); }
+.cal-day.selected.sunday     .day-num { background:#fde8e7; color:var(--red-pastel); }
+.cal-day.selected.saturday   .day-num { background:#dde6f8; color:var(--blue-pastel); }
 /* 今日：下線 */
-.cal-day.today .day-num { font-weight:700; text-decoration:underline; text-underline-offset:2px; }
+.cal-day.today .day-num { font-weight:700; color:var(--black); text-decoration:underline; text-underline-offset:2px; }
 
-/* 支出金額 */
+/* 支出金額 — Barlow Condensed（細長いFutura風） */
 .day-amount {
-  font-size:14px; font-weight:700;
+  font-family:'Barlow Condensed', sans-serif;
+  font-size:23px; font-weight:600;
   color:#0a0a0a; text-align:center;
   line-height:1; width:100%;
   white-space:nowrap; overflow:hidden;
@@ -662,6 +665,23 @@ function switchTab(name,btn){
   document.getElementById('view-csv').style.display=name==='csv'?'flex':'none';
   if(name==='chart')renderChart();
 }
+
+// スワイプで月移動
+(function(){
+  let startX=0, startY=0;
+  const el=document.getElementById('view-calendar');
+  el.addEventListener('touchstart',e=>{
+    startX=e.touches[0].clientX;
+    startY=e.touches[0].clientY;
+  },{passive:true});
+  el.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-startX;
+    const dy=e.changedTouches[0].clientY-startY;
+    if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>40){
+      changeMonth(dx<0?1:-1);
+    }
+  },{passive:true});
+})();
 
 renderCategoryGrid();
 renderCalendar();
